@@ -1,7 +1,7 @@
 // Today – the core workflow: see what is due, record Taken / Skipped,
 // and (optionally) note how the dose made you feel.
 import React, { useEffect, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, LayoutAnimation, Platform, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useApp, useData } from '@/state/AppState';
@@ -11,10 +11,10 @@ import * as repo from '@/data/repo';
 import { refillStatus } from '@/core/refill';
 import { dateKey, formatDateLong, formatTime12 } from '@/core/time';
 import { choose } from '@/components/dialogs';
-import { Button, Card, Empty, Eyebrow, H1, MedDot, Notice, P, ProgressRing, Row, Screen, StatusBadge, Loading, Text } from '@/components/ui';
+import { Button, Card, Empty, H1, MedDot, Notice, num, P, Row, Screen, StatusBadge, Loading, Text } from '@/components/ui';
 import { CheckIcon, PlusIcon } from '@/components/icons';
 import { ProfileStrip } from '@/components/ProfileStrip';
-import { colors, family, radius, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 import type { LoggedStatus } from '@/core/types';
 
 export default function Today() {
@@ -36,6 +36,7 @@ export default function Today() {
   const record = async (item: DoseItem, status: LoggedStatus) => {
     if (status === 'taken' && Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     const log = await markDose(db, item, status);
+    if (!(await AccessibilityInfo.isReduceMotionEnabled().catch(() => false))) LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeOut', 'opacity'));
     changed();
     if (status === 'taken' && settings.promptForNoteAfterDose) router.push({ pathname: '/note', params: { medId: item.med.id, logId: log.id } });
   };
@@ -64,27 +65,14 @@ export default function Today() {
 
   return (
     <Screen tab>
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Eyebrow>{formatDateLong(today)}</Eyebrow>
-          <H1>{self ? greeting : `${activeProfile.name}’s day`}</H1>
-          {items.length ? (
-            <P muted small>
-              {taken} of {items.length} doses taken{due.length ? ` · ${due.length} due now` : ''}
-            </P>
-          ) : null}
-        </View>
-        {items.length ? (
-          <View accessible accessibilityLabel={`${taken} of ${items.length} doses taken today`}>
-            <ProgressRing value={taken / items.length} size={68}>
-              <Text style={{ fontFamily: family.display, fontSize: 18 }}>
-                {taken}
-                <Text style={{ fontSize: 13, color: colors.textMuted }}>/{items.length}</Text>
-              </Text>
-            </ProgressRing>
-          </View>
-        ) : null}
-      </Row>
+      <View style={{ gap: 2 }}>
+        <H1>{self ? greeting : `${activeProfile.name}’s day`}</H1>
+        <P muted>
+          {formatDateLong(today)}
+          {items.length ? ` · ${taken} of ${items.length} taken` : ''}
+          {due.length ? <Text style={{ color: colors.primary, fontWeight: '700' }}>{` · ${due.length} due now`}</Text> : null}
+        </P>
+      </View>
       <ProfileStrip />
 
       {data?.lowSupply.map(({ med, rs }) => (
@@ -108,7 +96,7 @@ export default function Today() {
             return (
               <View key={g.time} style={{ flexDirection: 'row', gap: space.sm }}>
                 <View style={{ width: 52, alignItems: 'flex-end', paddingTop: space.md }}>
-                  <Text style={{ fontFamily: family.display, fontSize: 20, color: allDone ? colors.textMuted : colors.text }}>{hm}</Text>
+                  <Text style={[{ fontSize: 18, fontWeight: '700', color: allDone ? colors.textMuted : colors.text }, num]}>{hm}</Text>
                   <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted }}>{ampm}</Text>
                 </View>
                 <View style={{ alignItems: 'center', width: 14 }}>

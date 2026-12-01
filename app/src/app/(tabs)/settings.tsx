@@ -9,8 +9,7 @@ import { getEncryptionState } from '@/data/device-db';
 import { notificationsSupported, pendingCount, rescheduleAll, sendTestReminder, setupNotifications } from '@/services/notifications';
 import { confirm } from '@/components/dialogs';
 import { authenticate, canLock, lockSupported } from '@/components/LockGate';
-import { ShieldCheckIcon } from '@/components/icons';
-import { Button, Card, Field, H1, H2, Notice, P, Row, Screen, Segmented, Text } from '@/components/ui';
+import { Button, Card, Field, H1, Notice, P, Row, Screen, Segmented, Text, SectionTitle } from '@/components/ui';
 import { colors, space } from '@/theme';
 import type { Role } from '@/core/types';
 
@@ -56,8 +55,8 @@ export default function SettingsScreen() {
     <Screen tab>
       <H1>Settings</H1>
 
+      <SectionTitle>How do you use PillPal?</SectionTitle>
       <Card>
-        <H2>How do you use PillPal?</H2>
         <Segmented<Role>
           label="Role"
           value={settings.role}
@@ -67,8 +66,8 @@ export default function SettingsScreen() {
         <P muted small>Caregivers and care professionals see everyone they manage on the Today screen.</P>
       </Card>
 
+      <SectionTitle>People</SectionTitle>
       <Card>
-        <H2>People</H2>
         {profiles.map((p) => (
           <Row key={p.id} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
             <View style={{ flex: 1 }}>
@@ -86,8 +85,8 @@ export default function SettingsScreen() {
         <Button kind="secondary" title="Add person" onPress={addProfile} disabled={!newName.trim()} />
       </Card>
 
+      <SectionTitle>Reminders</SectionTitle>
       <Card>
-        <H2>Reminders</H2>
         <P small>Mark a dose “Missed” if not recorded within:</P>
         <Segmented<number> label="Grace period" value={settings.graceMinutes} onChange={(g) => updateSettings({ graceMinutes: g })} options={[30, 60, 120, 240].map((g) => ({ value: g, label: g < 60 ? `${g} min` : `${g / 60} h` }))} />
         <Row style={{ justifyContent: 'space-between', marginTop: space.sm }}>
@@ -107,11 +106,8 @@ export default function SettingsScreen() {
         )}
       </Card>
 
+      <SectionTitle>Privacy & security</SectionTitle>
       <Card>
-        <Row>
-          <ShieldCheckIcon size={22} color={colors.primary} weight="duotone" />
-          <H2 style={{ marginBottom: 0 }}>Privacy & security</H2>
-        </Row>
         <Toggle
           label="Hide medication names in reminders"
           hint="Reminders say “Medication reminder” so the lock screen doesn’t show what you take or who it’s for."
@@ -134,8 +130,8 @@ export default function SettingsScreen() {
         <Button small kind="secondary" title="Share summary with my clinician" onPress={() => router.push('/report')} />
       </Card>
 
+      <SectionTitle>Demo & data</SectionTitle>
       <Card>
-        <H2>Demo & data</H2>
         <Button small kind="secondary" title="Load synthetic demo data" onPress={loadDemo} />
         <Button small kind="danger" title="Delete all my data" onPress={erase} />
       </Card>

@@ -7,9 +7,9 @@ import { loadAdherence, markDose, type DoseItem } from '@/services/doses';
 import { shortName } from '@/services/notifications';
 import { formatDateLong, formatTime12 } from '@/core/time';
 import { choose } from '@/components/dialogs';
-import { Button, Card, Empty, H1, H2, MedDot, P, ProgressBar, Row, Screen, Segmented, StatusBadge, Loading, Text } from '@/components/ui';
+import { Button, Card, Empty, H1, H2, MedDot, num, P, ProgressBar, Row, Screen, Segmented, StatusBadge, Loading, Text } from '@/components/ui';
 import { AdherenceBars } from '@/components/Charts';
-import { colors, family, space } from '@/theme';
+import { colors, font, space } from '@/theme';
 
 export default function History() {
   const { db, activeProfile, settings, changed } = useApp();
@@ -38,17 +38,12 @@ export default function History() {
       ) : (
         <>
           <Card accessibilityLabel={`Adherence ${data.overall.percent} percent`}>
-            <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-              <View>
-                <Text style={{ fontSize: 44, fontFamily: family.display, color: colors.text }}>{data.overall.percent}%</Text>
-                <P muted small>of doses taken · last {days} days</P>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ color: colors.taken, fontWeight: '700' }}>{data.overall.taken} taken</Text>
-                <Text style={{ color: colors.skipped, fontWeight: '700' }}>{data.overall.skipped} skipped</Text>
-                <Text style={{ color: colors.missed, fontWeight: '700' }}>{data.overall.missed} missed</Text>
-              </View>
-            </Row>
+            <Text style={[{ fontSize: font.title, fontWeight: '700' }, num]}>
+              {data.overall.percent}% of doses taken
+            </Text>
+            <P muted small style={num}>
+              {data.overall.taken} taken · {data.overall.skipped} skipped · {data.overall.missed} missed, last {days} days
+            </P>
             <AdherenceBars daily={data.daily} />
           </Card>
           <Card>
@@ -58,7 +53,7 @@ export default function History() {
                 <Row style={{ justifyContent: 'space-between' }}>
                   {meds.get(id) ? <MedDot med={meds.get(id)!} /> : null}
                   <Text style={{ fontWeight: '600', color: colors.text, flex: 1 }} numberOfLines={1}>{shortName(meds.get(id)?.name ?? '')}</Text>
-                  <Text style={{ fontWeight: '700', color: colors.text }}>{a.percent ?? '–'}%</Text>
+                  <Text style={[{ fontWeight: '700', color: colors.text }, num]}>{a.percent ?? '–'}%</Text>
                 </Row>
                 <ProgressBar value={a.percent} color={(a.percent ?? 0) >= 80 ? colors.taken : (a.percent ?? 0) >= 60 ? colors.accent : colors.missed} />
               </View>

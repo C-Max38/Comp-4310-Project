@@ -2,9 +2,8 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text as RNText, TextInput, View, type TextInputProps, type TextProps, type TextStyle, type ViewStyle, type StyleProp } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle } from 'react-native-svg';
 import { colors, family, font, medColor, radius, space, statusStyle, TOUCH } from '../theme';
-import { ArrowBendUpRightIcon, CheckIcon, ClockIcon, WarningCircleIcon, BellRingingIcon } from './icons';
+import { ArrowBendUpRightIcon, CheckIcon, ClockIcon, WarningCircleIcon, BellRingingIcon, InfoIcon, WarningIcon } from './icons';
 import type { DoseStatus } from '../core/types';
 
 /**
@@ -49,10 +48,12 @@ export function H1({ children, style }: { children: React.ReactNode; style?: Sty
 export function H2({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
   return <Text style={[styles.h2, style]} accessibilityRole="header">{children}</Text>;
 }
-/** Small uppercase label above a heading or section. */
-export function Eyebrow({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
-  return <Text style={[styles.eyebrow, style]}>{children}</Text>;
+/** Heading for a grouped section (iOS grouped list / Material list header): sits above its card. */
+export function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <Text style={styles.section} accessibilityRole="header">{children}</Text>;
 }
+/** Tabular figures so times and percentages line up in columns. */
+export const num: TextStyle = { fontVariant: ['tabular-nums'] };
 export function P({ children, muted, small, style, selectable }: { children: React.ReactNode; muted?: boolean; small?: boolean; style?: StyleProp<TextStyle>; selectable?: boolean }) {
   return <Text selectable={selectable} style={[styles.p, muted && { color: colors.textMuted }, small && { fontSize: font.small, lineHeight: 20 }, style]}>{children}</Text>;
 }
@@ -71,6 +72,7 @@ export function Button({ title, onPress, kind = 'primary', disabled, loading, sm
   return (
     <Pressable
       onPress={onPress}
+      hitSlop={small ? 4 : undefined}
       disabled={disabled || loading}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
@@ -98,6 +100,7 @@ export function Chip({ label, selected, onPress, color = colors.primary, soft = 
   return (
     <Pressable
       onPress={onPress}
+      hitSlop={4}
       disabled={!onPress}
       accessibilityRole={onPress ? 'checkbox' : 'text'}
       accessibilityState={onPress ? { checked: !!selected } : undefined}
@@ -135,24 +138,6 @@ export function MedDot({ med, size = 12, style }: { med: { id: string; color?: s
   return <View accessible={false} style={[{ width: size * 1.7, height: size, borderRadius: size / 2, backgroundColor: medColor(med) }, style]} />;
 }
 
-/** Ring for "x of n doses taken". */
-export function ProgressRing({ value, size = 64, stroke = 7, children }: { value: number; size?: number; stroke?: number; children?: React.ReactNode }) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const pct = Math.max(0, Math.min(1, value));
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} accessible={false}>
-      {/* rotated so the arc starts at 12 o'clock */}
-      <View style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
-        <Svg width={size} height={size}>
-          <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.sunken} strokeWidth={stroke} fill="none" />
-          {pct > 0 ? <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.taken} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} /> : null}
-        </Svg>
-      </View>
-      {children}
-    </View>
-  );
-}
 
 export function Field({ label, hint, error, ...props }: TextInputProps & { label: string; hint?: string; error?: string }) {
   return (
@@ -206,9 +191,10 @@ export function Empty({ title, body, action }: { title: string; body?: string; a
 
 export function Notice({ children, tone = 'info' }: { children: React.ReactNode; tone?: 'info' | 'warning' | 'danger' }) {
   const t = { info: [colors.primarySoft, colors.primary], warning: [colors.warningSoft, colors.warning], danger: [colors.missedSoft, colors.missed] }[tone];
+  const Icon = tone === 'info' ? InfoIcon : tone === 'warning' ? WarningIcon : WarningCircleIcon;
   return (
     <View style={[styles.notice, { backgroundColor: t[0] }]}>
-      <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: t[1] }} />
+      <Icon size={20} color={t[1]} weight="fill" style={{ marginTop: 2 }} />
       <View style={{ flex: 1, gap: 2 }}>{typeof children === 'string' ? <Text style={[styles.p, { marginBottom: 0 }]}>{children}</Text> : children}</View>
     </View>
   );
@@ -224,16 +210,16 @@ export function Loading() {
 
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  screenPad: { padding: space.lg, gap: space.md },
+  screenPad: { padding: space.lg, gap: space.md, width: '100%', maxWidth: 640, alignSelf: 'center' },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, gap: space.sm },
   h1: { fontSize: font.hero, fontFamily: family.display, color: colors.text, letterSpacing: -0.5, lineHeight: 38 },
   h2: { fontSize: font.large, fontWeight: '700', color: colors.text, marginBottom: space.xs },
-  eyebrow: { fontSize: 12, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 1.2 },
+  section: { fontSize: font.large, fontWeight: '700', color: colors.text, marginTop: space.md, marginBottom: -space.xs },
   p: { fontSize: font.body, color: colors.text, lineHeight: 23 },
   btn: { minHeight: TOUCH, paddingHorizontal: space.lg, borderRadius: radius.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  btnSmall: { minHeight: 40, paddingHorizontal: space.md },
+  btnSmall: { minHeight: 44, paddingHorizontal: space.md },
   btnText: { fontSize: font.body, fontWeight: '700' },
-  chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  chip: { minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: 4 },
   chipText: { fontSize: font.small, fontWeight: '600' },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space.sm, paddingVertical: 3, borderRadius: radius.pill, alignSelf: 'flex-start' },
   badgeText: { fontSize: 13, fontWeight: '700' },
@@ -241,7 +227,7 @@ export const styles = StyleSheet.create({
   hint: { fontSize: 13, color: colors.textMuted, marginTop: 4 },
   input: { minHeight: TOUCH, borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: space.md, fontSize: font.body, fontFamily: family.body, color: colors.text, backgroundColor: colors.card },
   segment: { flexDirection: 'row', backgroundColor: colors.sunken, borderRadius: radius.md, padding: 3 },
-  segItem: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
+  segItem: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
   segItemOn: { backgroundColor: colors.card, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   segText: { fontSize: font.small, fontWeight: '700', color: colors.textMuted },
   progressTrack: { height: 8, backgroundColor: colors.sunken, borderRadius: 4, overflow: 'hidden' },

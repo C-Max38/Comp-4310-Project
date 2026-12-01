@@ -8,10 +8,10 @@ import { loadAdherence, logExtraDose } from '@/services/doses';
 import { shortName } from '@/services/notifications';
 import { refillStatus } from '@/core/refill';
 import { summarizeJournal } from '@/core/effects';
-import { MoodIcon } from '@/components/icons';
+import { MoodIcon, PlusIcon } from '@/components/icons';
 import { dayName, formatTime12 } from '@/core/time';
 import { confirm } from '@/components/dialogs';
-import { Button, Card, H1, H2, Notice, P, ProgressBar, Row, Screen, Loading, Text } from '@/components/ui';
+import { Button, Card, H2, Notice, P, ProgressBar, Row, Screen, Loading, Text, SectionTitle } from '@/components/ui';
 import { NoteCard } from '@/components/NoteCard';
 import { colors, space } from '@/theme';
 
@@ -49,21 +49,20 @@ export default function MedicationDetail() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: '' }} />
+      <Stack.Screen options={{ title: shortName(med.name) }} />
       <View>
-        <H1>{shortName(med.name)}</H1>
         <P muted>{[med.dosage, med.form].filter(Boolean).join(' ')}{med.rxcui ? ` · RxCUI ${med.rxcui}` : ' · entered manually'}{activeProfile.relation !== 'Self' ? ` · for ${activeProfile.name}` : ''}</P>
       </View>
       {!med.active ? <Notice tone="warning">You have stopped taking this medication. Reminders are off; history is kept.</Notice> : null}
 
       <Row>
         <Button title="Drug information" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/label', params: { medId: med.id } })} disabled={!med.rxcui} accessibilityLabel="Open trusted drug information" />
-        <Button title="+ How I feel" kind="secondary" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/note', params: { medId: med.id } })} />
+        <Button title="How I feel" icon={PlusIcon} kind="secondary" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/note', params: { medId: med.id } })} />
       </Row>
       {!med.rxcui ? <P muted small>Drug information needs an RxNorm match. Edit the medication and search RxNorm to link it.</P> : null}
 
+      <SectionTitle>Schedule</SectionTitle>
       <Card>
-        <H2>Schedule</H2>
         {schedules.length ? (
           <P>{schedules.map((s) => formatTime12(s.time)).join(' · ')}{schedules[0].daysOfWeek.length ? ` on ${schedules[0].daysOfWeek.map(dayName).join(', ')}` : ' every day'}</P>
         ) : (
@@ -73,8 +72,8 @@ export default function MedicationDetail() {
         <Button small kind="secondary" title="Log an extra dose now" onPress={extra} />
       </Card>
 
+      <SectionTitle>Last 30 days</SectionTitle>
       <Card>
-        <H2>Last 30 days</H2>
         {adherence?.percent != null ? (
           <>
             <P>{adherence.percent}% taken · {adherence.taken} taken, {adherence.missed} missed, {adherence.skipped} skipped</P>

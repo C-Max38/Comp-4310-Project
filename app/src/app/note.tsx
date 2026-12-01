@@ -9,13 +9,13 @@ import { useApp, useData } from '@/state/AppState';
 import * as repo from '@/data/repo';
 import { shortName } from '@/services/notifications';
 import { getLabel } from '@/services/druginfo';
-import { MoodIcon } from '@/components/icons';
+import { CheckCircleIcon, MoodIcon } from '@/components/icons';
 import { EFFECT_TAGS, MOOD_LABELS, SEVERITY_LABELS, matchEffectsToLabel, unlistedEffects, tagLabel } from '@/core/effects';
 import { relativeMinutes } from '@/core/time';
 import type { DoseLog, DrugLabel, EffectNote, Medication } from '@/core/types';
 import { confirm } from '@/components/dialogs';
-import { Button, Card, Chip, Field, H2, Notice, P, Row, Screen, Loading, Text } from '@/components/ui';
-import { colors, family, radius, space, TOUCH } from '@/theme';
+import { Button, Card, Chip, Field, H2, Notice, P, Row, Screen, Loading, Text, SectionTitle } from '@/components/ui';
+import { colors, radius, space, TOUCH } from '@/theme';
 
 const WHEN_OPTIONS = [0, 30, 60, 120, 240, 480];
 
@@ -86,12 +86,12 @@ function NoteForm({ data, logId }: { data: NoteData; logId?: string }) {
   return (
     <Screen>
       <View>
-        <Text style={{ fontSize: 26, fontFamily: family.display, color: colors.text }}>{shortName(med.name)}</Text>
+        <Text style={{ fontSize: 22, fontWeight: '700' }}>{shortName(med.name)}</Text>
         <P muted>{data.log ? `Dose recorded ${new Date(data.log.recordedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : data.existing ? 'Edit journal entry' : 'Journal entry'}</P>
       </View>
 
+      <SectionTitle>Overall, how do you feel?</SectionTitle>
       <Card>
-        <H2>Overall, how do you feel?</H2>
         <Row style={{ justifyContent: 'space-between' }} >
           {[1, 2, 3, 4, 5].map((m) => (
             <Pressable
@@ -109,8 +109,8 @@ function NoteForm({ data, logId }: { data: NoteData; logId?: string }) {
         </Row>
       </Card>
 
+      <SectionTitle>When is this about?</SectionTitle>
       <Card>
-        <H2>When is this about?</H2>
         <Row wrap>
           {WHEN_OPTIONS.map((o) => (
             <Chip key={o} label={o === 0 ? 'Right after' : `${relativeMinutes(o)} after`} selected={minutes === o} onPress={() => setMinutes(o)} />
@@ -119,8 +119,8 @@ function NoteForm({ data, logId }: { data: NoteData; logId?: string }) {
         </Row>
       </Card>
 
+      <SectionTitle>Anything you noticed?</SectionTitle>
       <Card>
-        <H2>Anything you noticed?</H2>
         <P muted small>Side effects</P>
         <Row wrap>
           {EFFECT_TAGS.filter((t) => t.kind === 'side-effect').map((t) => (
@@ -151,7 +151,10 @@ function NoteForm({ data, logId }: { data: NoteData; logId?: string }) {
           <P muted small>Compared with the official FDA label for this medication (source: openFDA). This is information, not a diagnosis.</P>
           {matches.map((m) => (
             <View key={m.tagId} style={{ gap: 2, marginTop: space.xs }}>
-              <Text style={{ fontWeight: '700', color: colors.warning, fontSize: 15 }}>✓ {m.tagLabel} – listed under “{m.sectionTitle}”</Text>
+              <Row style={{ alignItems: 'flex-start', gap: 6 }}>
+                <CheckCircleIcon size={18} color={colors.warning} weight="fill" style={{ marginTop: 2 }} />
+                <Text style={{ fontWeight: '700', color: colors.warning, fontSize: 15, flex: 1 }}>{m.tagLabel}: listed under “{m.sectionTitle}”</Text>
+              </Row>
               <Text style={{ color: colors.textMuted, fontSize: 13, fontStyle: 'italic' }}>{m.excerpt}</Text>
             </View>
           ))}
@@ -165,8 +168,8 @@ function NoteForm({ data, logId }: { data: NoteData; logId?: string }) {
         <Notice tone="danger">If a side effect is severe or you think you are having an allergic reaction, contact a doctor or pharmacist now. In an emergency, call 911.</Notice>
       ) : null}
 
+      <SectionTitle>Effectiveness</SectionTitle>
       <Card>
-        <H2>Effectiveness</H2>
         <P muted small>Did it help with what you take it for? (optional)</P>
         <Row>
           {[1, 2, 3, 4, 5].map((e) => (
