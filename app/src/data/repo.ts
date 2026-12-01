@@ -6,6 +6,7 @@ import { newId } from './ids';
 import type { DoseLog, DrugLabel, EffectNote, LoggedStatus, Medication, Profile, Role, Schedule, Settings } from '../core/types';
 import { DEFAULT_GRACE_MINUTES, validateSchedule } from '../core/schedule';
 import { validateNote } from '../core/effects';
+import { MED_COLORS } from '../theme';
 
 const nowIso = () => new Date().toISOString();
 
@@ -24,6 +25,7 @@ const toMed = (r: any): Medication => ({
   supplyRemaining: r.supply_remaining === null || r.supply_remaining === undefined ? null : Number(r.supply_remaining),
   refillThresholdDays: Number(r.refill_threshold_days),
   active: !!r.active,
+  color: r.color ?? null,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -101,6 +103,10 @@ export async function loadSettings(db: Db): Promise<Settings> {
     role: ((await getSetting(db, 'role')) as Role) || 'personal',
     graceMinutes: Number.isFinite(grace) && grace > 0 ? grace : DEFAULT_GRACE_MINUTES,
     promptForNoteAfterDose: (await getSetting(db, 'promptForNoteAfterDose')) !== 'false',
+    // Privacy defaults: names hidden on the lock screen unless the user opts in.
+    privateNotifications: (await getSetting(db, 'privateNotifications')) !== 'false',
+    appLock: (await getSetting(db, 'appLock')) === 'true',
+    secureScreen: (await getSetting(db, 'secureScreen')) === 'true',
   };
 }
 
@@ -133,11 +139,14 @@ export async function createMedication(db: Db, m: MedicationInput): Promise<Medi
   const errors = validateMedication(m);
   if (errors.length) throw new Error(errors.join(' '));
   const t = nowIso();
-  const med: Medication = { ...m, name: m.name.trim(), id: newId(), createdAt: t, updatedAt: t };
+  // Give each of the person's medications a different colour while there are colours left.
+  const used = new Set((await db.getAllAsync<{ color: string | null }>('SELECT color FROM medications WHERE profile_id = ? AND active = 1', [m.profileId])).map((r) => r.color));
+  const color = m.color ?? MED_COLORS.find((c) => !used.has(c)) ?? MED_COLORS[used.size % MED_COLORS.length];
+  const med: Medication = { ...m, color, name: m.name.trim(), id: newId(), createdAt: t, updatedAt: t };
   await db.runAsync(
-    `INSERT INTO medications (id, profile_id, name, rxcui, tty, dosage, form, quantity_per_dose, instructions, supply_remaining, refill_threshold_days, active, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [med.id, med.profileId, med.name, med.rxcui, med.tty, med.dosage, med.form, med.quantityPerDose, med.instructions, med.supplyRemaining, med.refillThresholdDays, med.active ? 1 : 0, t, t],
+    `INSERT INTO medications (id, profile_id, name, rxcui, tty, dosage, form, quantity_per_dose, instructions, supply_remaining, refill_threshold_days, active, color, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [med.id, med.profileId, med.name, med.rxcui, med.tty, med.dosage, med.form, med.quantityPerDose, med.instructions, med.supplyRemaining, med.refillThresholdDays, med.active ? 1 : 0, color, t, t],
   );
   return med;
 }
@@ -243,6 +252,12 @@ export async function listLogs(db: Db, medicationIds: string[], fromMs: number, 
   return rows.map(toLog);
 }
 
+/** The record that currently counts for a scheduled dose (latest correction wins). */
+export async function latestLogForDose(db: Db, doseId: string): Promise<DoseLog | null> {
+  const r = await db.getFirstAsync<any>('SELECT * FROM dose_logs WHERE dose_id = ? ORDER BY recorded_at DESC, rowid DESC LIMIT 1', [doseId]);
+  return r ? toLog(r) : null;
+}
+
 export async function getLog(db: Db, id: string): Promise<DoseLog | null> {
   const r = await db.getFirstAsync<any>('SELECT * FROM dose_logs WHERE id = ?', [id]);
   return r ? toLog(r) : null;
@@ -323,7 +338,15 @@ export async function putCachedSearch(db: Db, query: string, value: unknown): Pr
   ]);
 }
 
-/** Erase all personal data (Settings → Delete my data). */
+/**
+ * Erase all personal data (Settings → Delete my data). The caches go too: the
+ * search cache holds every drug name the user typed, and the label cache shows
+ * which medications they looked up. VACUUM + secure_delete (see schema.ts)
+ * overwrite the freed pages so deleted rows cannot be recovered from the file.
+ */
 export async function eraseAll(db: Db): Promise<void> {
-  await db.execAsync('DELETE FROM effect_notes; DELETE FROM dose_logs; DELETE FROM schedules; DELETE FROM medications; DELETE FROM profiles; DELETE FROM settings;');
+  await db.execAsync(
+    'DELETE FROM effect_notes; DELETE FROM dose_logs; DELETE FROM schedules; DELETE FROM medications; DELETE FROM profiles; DELETE FROM settings; DELETE FROM search_cache; DELETE FROM label_cache;',
+  );
+  await db.execAsync('VACUUM;');
 }

@@ -2,7 +2,7 @@
 import { createTestDb } from './helpers/nodeDb';
 import * as repo from '../src/data/repo';
 import { seedDemo, seedLarge } from '../src/data/seed';
-import { loadAdherence, loadDoses, markDose, applyAutoMissed } from '../src/services/doses';
+import { loadAdherence, loadDoses, markDose, applyAutoMissed, recordFromReminder } from '../src/services/doses';
 import { dateKey, localDateTime } from '../src/core/time';
 
 const baseMed = (profileId: string) => ({
@@ -73,6 +73,50 @@ describe('data layer (FR1, FR5)', () => {
     expect((await repo.getMedication(db, m.id))!.supplyRemaining).toBe(30);
     [item] = await loadDoses(db, activeProfileId, today, today, 60);
     expect(item.status).toBe('skipped');
+  });
+
+  test('Taken on a stale reminder after marking in the app does not count the pills twice', async () => {
+    const db = await createTestDb();
+    const { activeProfileId } = await repo.loadSettings(db);
+    const m = await repo.createMedication(db, baseMed(activeProfileId));
+    const today = dateKey(Date.now());
+    await repo.replaceSchedules(db, m.id, [{ time: '08:00', daysOfWeek: [], startDate: today, endDate: null }]);
+    db.raw.exec(`UPDATE medications SET created_at = '2026-01-01T00:00:00.000Z'`);
+    const [item] = await loadDoses(db, activeProfileId, today, today, 60);
+    await markDose(db, item, 'taken');
+    const reminder = { doseId: item.dose.id, medicationId: m.id, scheduledAt: item.dose.at };
+    await recordFromReminder(db, reminder, 'taken');
+    expect((await repo.getMedication(db, m.id))!.supplyRemaining).toBe(29);
+    // Skip from the reminder corrects the record and puts the pill back
+    await recordFromReminder(db, reminder, 'skipped');
+    expect((await repo.getMedication(db, m.id))!.supplyRemaining).toBe(30);
+    expect((await repo.latestLogForDose(db, item.dose.id))!.source).toBe('notification');
+  });
+
+  test('delete all data also clears the drug search and label caches', async () => {
+    const db = await createTestDb();
+    await repo.putCachedSearch(db, 'sertraline', [{ rxcui: '1' }]);
+    await repo.putCachedLabel(db, { rxcui: '1', setId: null, brandName: null, genericName: 'x', effectiveTime: null, sections: [], fetchedAt: 5, source: 'openFDA' });
+    await repo.eraseAll(db);
+    expect(await repo.getCachedSearch(db, 'sertraline', 1e12)).toBeNull();
+    expect(await repo.getCachedLabel(db, '1')).toBeNull();
+  });
+
+  test('each new medication gets its own colour', async () => {
+    const db = await createTestDb();
+    const { activeProfileId } = await repo.loadSettings(db);
+    const a = await repo.createMedication(db, baseMed(activeProfileId));
+    const b = await repo.createMedication(db, { ...baseMed(activeProfileId), name: 'metformin' });
+    expect(a.color).toBeTruthy();
+    expect(b.color).not.toBe(a.color);
+    expect((await repo.getMedication(db, b.id))!.color).toBe(b.color);
+  });
+
+  test('privacy settings default to hidden reminder names, no app lock', async () => {
+    const db = await createTestDb();
+    const s = await repo.loadSettings(db);
+    expect(s.privateNotifications).toBe(true);
+    expect(s.appLock).toBe(false);
   });
 
   test('auto-missed writes explicit records once', async () => {

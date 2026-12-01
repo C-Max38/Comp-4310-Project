@@ -3,18 +3,19 @@
 // or any time from a medication. While the user picks effects, PillPal shows
 // which of them the medication's official FDA label lists – on-device.
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useApp, useData } from '@/state/AppState';
 import * as repo from '@/data/repo';
 import { shortName } from '@/services/notifications';
 import { getLabel } from '@/services/druginfo';
-import { EFFECT_TAGS, MOOD_EMOJI, MOOD_LABELS, SEVERITY_LABELS, matchEffectsToLabel, unlistedEffects, tagLabel } from '@/core/effects';
+import { MoodIcon } from '@/components/icons';
+import { EFFECT_TAGS, MOOD_LABELS, SEVERITY_LABELS, matchEffectsToLabel, unlistedEffects, tagLabel } from '@/core/effects';
 import { relativeMinutes } from '@/core/time';
 import type { DoseLog, DrugLabel, EffectNote, Medication } from '@/core/types';
 import { confirm } from '@/components/dialogs';
-import { Button, Card, Chip, Field, H2, Notice, P, Row, Screen, Loading } from '@/components/ui';
-import { colors, radius, space, TOUCH } from '@/theme';
+import { Button, Card, Chip, Field, H2, Notice, P, Row, Screen, Loading, Text } from '@/components/ui';
+import { colors, family, radius, space, TOUCH } from '@/theme';
 
 const WHEN_OPTIONS = [0, 30, 60, 120, 240, 480];
 
@@ -85,7 +86,7 @@ function NoteForm({ data, logId }: { data: NoteData; logId?: string }) {
   return (
     <Screen>
       <View>
-        <Text style={{ fontSize: 22, fontWeight: '700', color: colors.text }}>{shortName(med.name)}</Text>
+        <Text style={{ fontSize: 26, fontFamily: family.display, color: colors.text }}>{shortName(med.name)}</Text>
         <P muted>{data.log ? `Dose recorded ${new Date(data.log.recordedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : data.existing ? 'Edit journal entry' : 'Journal entry'}</P>
       </View>
 
@@ -101,7 +102,7 @@ function NoteForm({ data, logId }: { data: NoteData; logId?: string }) {
               accessibilityLabel={MOOD_LABELS[m]}
               style={{ alignItems: 'center', flex: 1, paddingVertical: space.sm, minHeight: TOUCH, borderRadius: radius.md, borderWidth: 2, borderColor: mood === m ? colors.primary : 'transparent', backgroundColor: mood === m ? colors.primarySoft : 'transparent' }}
             >
-              <Text style={{ fontSize: 30 }} accessible={false}>{MOOD_EMOJI[m]}</Text>
+              <MoodIcon mood={m} size={34} color={mood === m ? colors.primary : colors.textMuted} weight={mood === m ? 'fill' : 'regular'} />
               <Text style={{ fontSize: 11, fontWeight: '700', color: colors.text, textAlign: 'center' }}>{MOOD_LABELS[m]}</Text>
             </Pressable>
           ))}

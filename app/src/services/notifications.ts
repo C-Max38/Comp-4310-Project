@@ -10,8 +10,9 @@ import type { Db } from '../data/schema';
 import * as repo from '../data/repo';
 import { generateDoses, notificationWindow, parseDoseId } from '../core/schedule';
 import { indexLogs } from '../core/adherence';
-import { refillStatus, decrementSupply } from '../core/refill';
-import { addDays, dateKey, DAY, localDateTime } from '../core/time';
+import { refillStatus } from '../core/refill';
+import { recordFromReminder } from './doses';
+import { addDays, dateKey, DAY, formatTime12, localDateTime } from '../core/time';
 
 export const DOSE_CATEGORY = 'dose';
 export const ACTION_TAKE = 'take';
@@ -41,6 +42,8 @@ export async function setupNotifications(): Promise<{ granted: boolean }> {
       name: 'Dose reminders',
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
+      // Lock screen shows "PillPal: Contents hidden" unless the user allows otherwise in Android settings.
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
     });
   }
   await Notifications.setNotificationCategoryAsync(DOSE_CATEGORY, [
@@ -70,8 +73,17 @@ export async function rescheduleAll(db: Db, now = Date.now()): Promise<Reschedul
   const doses = generateDoses(schedules, today, addDays(today, WINDOW_DAYS));
   const logs = indexLogs(await repo.listLogs(db, meds.map((m) => m.id), now - DAY, now + (WINDOW_DAYS + 1) * DAY));
   const upcoming = notificationWindow(doses, logs, now, MAX_PENDING);
+  // Lock-screen privacy: a drug name (e.g. sertraline) can reveal a diagnosis to
+  // anyone who glances at the phone, so by default reminders don't name it.
+  const hideNames = (await repo.getSetting(db, 'privateNotifications')) !== 'false';
 
   await Notifications.cancelAllScheduledNotificationsAsync();
+  // Clear reminders from the tray once their dose has been recorded, so a stale
+  // "Taken" button isn't left behind.
+  for (const n of await Notifications.getPresentedNotificationsAsync().catch(() => [])) {
+    const id = (n.request.content.data as any)?.doseId;
+    if (id && (await repo.latestLogForDose(db, id))) await Notifications.dismissNotificationAsync(n.request.identifier);
+  }
   const multiProfile = profiles.length > 1;
   for (const d of upcoming) {
     const med = medById.get(d.medicationId);
@@ -80,8 +92,10 @@ export async function rescheduleAll(db: Db, now = Date.now()): Promise<Reschedul
     await Notifications.scheduleNotificationAsync({
       identifier: d.id,
       content: {
-        title: `${who}Time for ${shortName(med.name)}`,
-        body: [med.quantityPerDose !== 1 ? `${med.quantityPerDose} × ${med.form || 'dose'}` : med.dosage, med.instructions].filter(Boolean).join(' · ') || 'Tap to record your dose',
+        title: hideNames ? 'Medication reminder' : `${who}Time for ${shortName(med.name)}`,
+        body: hideNames
+          ? `Your ${formatTime12(d.time)} dose is due. Open PillPal to record it.`
+          : [med.quantityPerDose !== 1 ? `${med.quantityPerDose} × ${med.form || 'dose'}` : med.dosage, med.instructions].filter(Boolean).join(' · ') || 'Tap to record your dose',
         categoryIdentifier: DOSE_CATEGORY,
         data: { doseId: d.id, medicationId: d.medicationId, scheduledAt: d.at },
         sound: true,
@@ -100,8 +114,8 @@ export async function rescheduleAll(db: Db, now = Date.now()): Promise<Reschedul
     await Notifications.scheduleNotificationAsync({
       identifier: `refill@${med.id}`,
       content: {
-        title: `Refill soon: ${shortName(med.name)}`,
-        body: rs.daysRemaining === null ? 'Supply is empty.' : `About ${rs.daysRemaining} day${rs.daysRemaining === 1 ? '' : 's'} left.`,
+        title: hideNames ? 'Refill reminder' : `Refill soon: ${shortName(med.name)}`,
+        body: hideNames ? 'A medication is running low. Open PillPal for details.' : rs.daysRemaining === null ? 'Supply is empty.' : `About ${rs.daysRemaining} day${rs.daysRemaining === 1 ? '' : 's'} left.`,
         data: { refillMedicationId: med.id },
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at), channelId: CHANNEL_ID },
@@ -130,11 +144,7 @@ export async function handleNotificationResponse(db: Db, response: Notifications
   const scheduledAt = Number(data.scheduledAt) || (parsed ? localDateTime(parsed.date, parsed.time) : Date.now());
   if (response.actionIdentifier === ACTION_TAKE || response.actionIdentifier === ACTION_SKIP) {
     const status = response.actionIdentifier === ACTION_TAKE ? 'taken' : 'skipped';
-    const log = await repo.recordDose(db, { doseId: data.doseId, medicationId: data.medicationId, scheduledAt }, status, 'notification');
-    if (status === 'taken') {
-      const med = await repo.getMedication(db, data.medicationId);
-      if (med) await repo.updateMedication(db, med.id, { supplyRemaining: decrementSupply(med) });
-    }
+    const log = await recordFromReminder(db, { doseId: data.doseId, medicationId: data.medicationId, scheduledAt }, status);
     return { kind: status, doseId: data.doseId, medicationId: data.medicationId, logId: log.id };
   }
   return { kind: 'opened', doseId: data.doseId, medicationId: data.medicationId };

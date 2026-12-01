@@ -2,14 +2,14 @@
 // into clearly titled, collapsible sections (boxed warning first), cached for
 // offline use and linked to the full label on DailyMed.
 import React, { useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useData } from '@/state/AppState';
 import * as repo from '@/data/repo';
 import { getLabel } from '@/services/druginfo';
 import { shortName } from '@/services/notifications';
 import { dailyMedUrl } from '@/core/drugdata';
-import { Button, Card, H1, Notice, P, Row, Screen, Loading } from '@/components/ui';
+import { Button, Card, H1, Notice, P, Row, Screen, Loading, Text } from '@/components/ui';
 import { colors } from '@/theme';
 import type { LabelSection } from '@/core/types';
 

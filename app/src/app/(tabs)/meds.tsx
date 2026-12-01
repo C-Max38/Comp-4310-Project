@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useApp, useData } from '@/state/AppState';
 import * as repo from '@/data/repo';
@@ -7,7 +7,8 @@ import { loadAdherence } from '@/services/doses';
 import { shortName } from '@/services/notifications';
 import { refillStatus } from '@/core/refill';
 import { formatTime12 } from '@/core/time';
-import { Button, Card, Empty, H1, P, ProgressBar, Row, Screen, Loading } from '@/components/ui';
+import { Button, Card, Empty, H1, MedDot, P, ProgressBar, Row, Screen, Loading, Text } from '@/components/ui';
+import { PlusIcon } from '@/components/icons';
 import { colors } from '@/theme';
 
 export default function Meds() {
@@ -21,10 +22,10 @@ export default function Meds() {
   if (loading && !data) return <Loading />;
   const meds = data?.meds ?? [];
   return (
-    <Screen>
+    <Screen tab>
       <Row style={{ justifyContent: 'space-between' }}>
         <H1>Medications</H1>
-        <Button small title="+ Add" onPress={() => router.push('/med/add')} accessibilityLabel="Add medication" />
+        <Button small title="Add" icon={PlusIcon} onPress={() => router.push('/med/add')} accessibilityLabel="Add medication" />
       </Row>
       {meds.length === 0 ? (
         <Empty title="No medications yet" body="Search the RxNorm drug database or enter one manually." action={<Button title="Add medication" onPress={() => router.push('/med/add')} />} />
@@ -36,6 +37,7 @@ export default function Meds() {
           return (
             <Card key={m.id} onPress={() => router.push({ pathname: '/med/[id]', params: { id: m.id } })} accessibilityLabel={`${m.name}. ${a?.percent != null ? `${a.percent}% adherence` : ''}`} style={!m.active ? { opacity: 0.6 } : undefined}>
               <Row style={{ justifyContent: 'space-between' }}>
+                <MedDot med={m} />
                 <Text style={{ fontSize: 17, fontWeight: '700', color: colors.text, flex: 1 }}>{shortName(m.name)}</Text>
                 {!m.active ? <Text style={{ color: colors.textMuted, fontWeight: '700' }}>Stopped</Text> : null}
               </Row>

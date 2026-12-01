@@ -34,6 +34,17 @@ PillPal is a cross-platform mobile app (React Native / Expo) that helps patients
 
 ---
 
+## Look and feel
+
+The UI uses free, open-source pieces rather than a stock component kit:
+
+- [Phosphor Icons](https://phosphoricons.com) (MIT) via `phosphor-react-native`
+- [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) (OFL) for body text. It was designed by the Braille Institute for low-vision readers.
+- [Fraunces](https://fonts.google.com/specimen/Fraunces) (OFL) for headings and numbers
+- A warm "paper" palette checked for WCAG 2.1 AA contrast (`scripts/contrast-check.mjs`), plus a colour capsule for each medication
+
+---
+
 ## Repository layout
 
 ```text
@@ -151,6 +162,8 @@ Only medication names or public drug identifiers required for medication-informa
 
 The clinician summary leaves the application only when the user explicitly chooses to share it through the operating system's share sheet.
 
+See [`docs/SECURITY.md`](docs/SECURITY.md) for why PillPal has no accounts, the risks of on-device storage, and how the app handles them.
+
 No API keys, credentials, or real patient information are stored in this repository.
 
 ---
@@ -161,4 +174,15 @@ No API keys, credentials, or real patient information are stored in this reposit
 |---|---|
 | FR1 add / edit / remove medications | Complete (RxNorm + manual fallback, stop-taking vs delete) |
 | FR2 configurable reminder times | Complete (multiple times, days of week) |
-| FR3 notifications when due | Implemented with local notifications |
+| FR3 notifications when due | Implemented with local notifications (rolling 7-day window, Taken/Skip actions). Reliability test E2 on devices pending |
+| FR4 Taken / Skipped / Missed | Complete (from app or notification; auto-missed after grace period; corrections) |
+| FR5 medication history | Complete |
+| FR6 adherence | Complete (7/30/90 days, per medication, daily chart) |
+| FR7 trusted drug information | Complete (openFDA label by RxCUI, organized sections, cached offline, DailyMed link) |
+| FR8 optional AI explanation | Removed from scope: the team chose to focus on the core workflow |
+| Effects journal (notes after a dose) | Complete, with on-device FDA-label matching |
+| Caregiver / professional roles | Partial: local multi-profile and role-based home. Firebase accounts, sync and invite links are not implemented |
+| NFR3 encrypted storage | SQLCipher configured. Active in development builds, not in Expo Go |
+| NFR3 device privacy | App lock (Face ID / fingerprint / passcode), private lock-screen reminders (default on), screenshot blocking, Android cloud backup off, full wipe on "Delete my data" |
+
+See [`docs/report/P4-Report.pdf`](docs/report/P4-Report.pdf) for the full progress report and [`docs/SECURITY.md`](docs/SECURITY.md) for the security and privacy design.

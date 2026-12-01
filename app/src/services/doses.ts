@@ -47,15 +47,27 @@ export async function applyAutoMissed(db: Db, graceMinutes: number, now = Date.n
 }
 
 /** Record Taken/Skipped/Missed from the app; keeps the supply count consistent when a record is corrected. */
-export async function markDose(db: Db, item: Pick<DoseItem, 'dose' | 'med' | 'log'>, status: LoggedStatus): Promise<DoseLog> {
+export async function markDose(db: Db, item: { dose: Pick<ScheduledDose, 'id' | 'at'>; med: Pick<Medication, 'id'>; log?: DoseLog | null }, status: LoggedStatus, source: DoseLog['source'] = 'app'): Promise<DoseLog> {
   const prev = item.log?.status;
-  const log = await repo.recordDose(db, { doseId: item.dose.id, medicationId: item.med.id, scheduledAt: item.dose.at }, status, 'app');
+  const log = await repo.recordDose(db, { doseId: item.dose.id, medicationId: item.med.id, scheduledAt: item.dose.at }, status, source);
   const med = await repo.getMedication(db, item.med.id);
   if (med && med.supplyRemaining !== null) {
     if (status === 'taken' && prev !== 'taken') await repo.updateMedication(db, med.id, { supplyRemaining: decrementSupply(med) });
     if (prev === 'taken' && status !== 'taken') await repo.updateMedication(db, med.id, { supplyRemaining: med.supplyRemaining + med.quantityPerDose });
   }
   return log;
+}
+
+/**
+ * Taken/Skip pressed on a reminder. The reminder can still be sitting in the
+ * notification tray after the dose was recorded in the app, so look up the
+ * current record first and go through markDose – otherwise a second "Taken"
+ * would count the pills twice.
+ */
+export async function recordFromReminder(db: Db, d: { doseId: string; medicationId: string; scheduledAt: number }, status: LoggedStatus): Promise<DoseLog> {
+  const prev = await repo.latestLogForDose(db, d.doseId);
+  if (prev && prev.status === status) return prev;
+  return markDose(db, { dose: { id: d.doseId, at: d.scheduledAt }, med: { id: d.medicationId }, log: prev }, status, 'notification');
 }
 
 /** An extra / as-needed dose that is not on the schedule. */

@@ -149,7 +149,6 @@ export function summarizeJournal(notes: EffectNote[]): JournalSummary {
 }
 
 export const MOOD_LABELS = ['', 'Very bad', 'Bad', 'Okay', 'Good', 'Very good'];
-export const MOOD_EMOJI = ['', '😣', '🙁', '😐', '🙂', '😄'];
 export const SEVERITY_LABELS = ['', 'Mild', 'Moderate', 'Severe'];
 
 export function validateNote(n: Pick<EffectNote, 'mood' | 'effectiveness' | 'severity' | 'text' | 'effects'>): string[] {

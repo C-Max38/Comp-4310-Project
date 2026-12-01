@@ -1,14 +1,15 @@
 // Effects journal – every "how did it make me feel" note, with per-medication
 // summaries and the on-device label check.
 import React, { useState } from 'react';
-import { Text } from 'react-native';
+
 import { router } from 'expo-router';
 import { useApp, useData } from '@/state/AppState';
 import * as repo from '@/data/repo';
 import { shortName } from '@/services/notifications';
-import { summarizeJournal, MOOD_EMOJI } from '@/core/effects';
+import { summarizeJournal } from '@/core/effects';
+import { MoodIcon, PlusIcon } from '@/components/icons';
 import type { LabelSection } from '@/core/types';
-import { Button, Card, Chip, Empty, H1, H2, P, Row, Screen, Loading } from '@/components/ui';
+import { Button, Card, Chip, Empty, H1, H2, P, Row, Screen, Loading, Text } from '@/components/ui';
 import { NoteCard } from '@/components/NoteCard';
 import { MoodTimeline } from '@/components/Charts';
 import { colors } from '@/theme';
@@ -30,10 +31,10 @@ export default function Journal() {
   const s = summarizeJournal(notes);
 
   return (
-    <Screen>
+    <Screen tab>
       <Row style={{ justifyContent: 'space-between' }}>
         <H1>Journal</H1>
-        {meds.length ? <Button small title="+ Note" onPress={() => router.push({ pathname: '/note', params: { medId: filter ?? meds[0].id } })} accessibilityLabel="Add a journal note" /> : null}
+        {meds.length ? <Button small title="Note" icon={PlusIcon} onPress={() => router.push({ pathname: '/note', params: { medId: filter ?? meds[0].id } })} accessibilityLabel="Add a journal note" /> : null}
       </Row>
       <P muted>How your medications make you feel, in your own words.</P>
       {meds.length > 1 ? (
@@ -49,7 +50,12 @@ export default function Journal() {
           <Card>
             <Row style={{ justifyContent: 'space-between' }}>
               <H2>Summary</H2>
-              <Text style={{ fontSize: 20 }}>{s.averageMood !== null ? `${MOOD_EMOJI[Math.round(s.averageMood)]} ${s.averageMood}/5` : ''}</Text>
+              {s.averageMood !== null ? (
+                <Row style={{ gap: 4 }} accessibilityLabel={`Average mood ${s.averageMood} of 5`}>
+                  <MoodIcon mood={s.averageMood} size={24} color={colors.primary} weight="duotone" />
+                  <Text style={{ fontSize: 18, fontWeight: '700' }}>{s.averageMood}/5</Text>
+                </Row>
+              ) : null}
             </Row>
             <P small>
               {s.count} notes{s.averageEffectiveness !== null ? ` · average relief ${s.averageEffectiveness}/5` : ''}

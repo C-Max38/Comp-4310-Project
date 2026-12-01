@@ -30,6 +30,8 @@ export interface Medication {
   /** Remind when this many days of supply remain. */
   refillThresholdDays: number;
   active: boolean;
+  /** Display colour for the medication's capsule; picked automatically when it is added. */
+  color?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -120,4 +122,10 @@ export interface Settings {
   graceMinutes: number;
   /** Ask "How do you feel?" right after marking a dose Taken. */
   promptForNoteAfterDose: boolean;
+  /** Reminders say "Medication reminder" instead of the drug and person's name (lock screen privacy). */
+  privateNotifications: boolean;
+  /** Require Face ID / fingerprint / device passcode to open the app. */
+  appLock: boolean;
+  /** Block screenshots/screen recording and blank the app-switcher preview. */
+  secureScreen: boolean;
 }

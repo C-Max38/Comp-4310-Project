@@ -13,20 +13,22 @@ const ratio = (a, b) => {
 
 // [name, foreground, background, minimum] – values mirror app/src/theme/index.ts
 const pairs = [
-  ['Body text on card', '#14202E', '#FFFFFF', 4.5],
-  ['Body text on background', '#14202E', '#F6F8FB', 4.5],
-  ['Muted text on card', '#4A5868', '#FFFFFF', 4.5],
-  ['Muted text on background', '#4A5868', '#F6F8FB', 4.5],
-  ['Primary button text', '#FFFFFF', '#0B5FA5', 4.5],
-  ['Primary link on card', '#0B5FA5', '#FFFFFF', 4.5],
-  ['Taken badge', '#1D6B3A', '#E2F3E8', 4.5],
-  ['Taken button text', '#FFFFFF', '#1D6B3A', 4.5],
-  ['Skipped badge', '#6A4A00', '#FBF0D4', 4.5],
-  ['Missed badge', '#A4262C', '#FBE4E5', 4.5],
-  ['Due badge', '#0B5FA5', '#E3EEF9', 4.5],
-  ['Upcoming badge', '#4A5868', '#EDF1F5', 4.5],
-  ['Warning text on warning panel', '#8A3B00', '#FFF1E5', 4.5],
-  ['Danger button text', '#A4262C', '#FFFFFF', 4.5],
+  ['Body text on card', '#1C1A17', '#FFFDF8', 4.5],
+  ['Body text on background', '#1C1A17', '#F4F0E8', 4.5],
+  ['Muted text on card', '#5E574D', '#FFFDF8', 4.5],
+  ['Muted text on background', '#5E574D', '#F4F0E8', 4.5],
+  ['Muted text on sunken panel', '#5E574D', '#EDE7DC', 4.5],
+  ['Primary button text', '#FFFFFF', '#1F4F4A', 4.5],
+  ['Primary link on card', '#1F4F4A', '#FFFDF8', 4.5],
+  ['Due card text', '#1C1A17', '#E0EBE6', 4.5],
+  ['Taken badge', '#2E6B34', '#E3EFDD', 4.5],
+  ['Taken button text', '#FFFFFF', '#2E6B34', 4.5],
+  ['Skipped badge', '#6E4C00', '#F7ECCD', 4.5],
+  ['Missed badge', '#A3322A', '#F8E2DC', 4.5],
+  ['Due badge', '#1F4F4A', '#E0EBE6', 4.5],
+  ['Upcoming badge', '#5E574D', '#EAE4D9', 4.5],
+  ['Warning text on warning panel', '#8A3B00', '#FBEAD7', 4.5],
+  ['Danger button text', '#A3322A', '#FFFDF8', 4.5],
 ];
 
 let fail = 0;

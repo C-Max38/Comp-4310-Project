@@ -1,15 +1,15 @@
 // Medication history (FR5) and adherence (FR6).
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useApp, useData } from '@/state/AppState';
 import { loadAdherence, markDose, type DoseItem } from '@/services/doses';
 import { shortName } from '@/services/notifications';
 import { formatDateLong, formatTime12 } from '@/core/time';
 import { choose } from '@/components/dialogs';
-import { Button, Card, Empty, H1, H2, P, ProgressBar, Row, Screen, Segmented, StatusBadge, Loading } from '@/components/ui';
+import { Button, Card, Empty, H1, H2, MedDot, P, ProgressBar, Row, Screen, Segmented, StatusBadge, Loading, Text } from '@/components/ui';
 import { AdherenceBars } from '@/components/Charts';
-import { colors, space } from '@/theme';
+import { colors, family, space } from '@/theme';
 
 export default function History() {
   const { db, activeProfile, settings, changed } = useApp();
@@ -30,7 +30,7 @@ export default function History() {
     ]);
 
   return (
-    <Screen>
+    <Screen tab>
       <H1>History</H1>
       <Segmented label="Time period" value={days} onChange={setDays} options={[{ value: 7, label: '7 days' }, { value: 30, label: '30 days' }, { value: 90, label: '90 days' }]} />
       {data.overall.resolved === 0 ? (
@@ -40,7 +40,7 @@ export default function History() {
           <Card accessibilityLabel={`Adherence ${data.overall.percent} percent`}>
             <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
               <View>
-                <Text style={{ fontSize: 40, fontWeight: '800', color: colors.text }}>{data.overall.percent}%</Text>
+                <Text style={{ fontSize: 44, fontFamily: family.display, color: colors.text }}>{data.overall.percent}%</Text>
                 <P muted small>of doses taken · last {days} days</P>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
@@ -56,10 +56,11 @@ export default function History() {
             {[...data.byMedication.entries()].map(([id, a]) => (
               <View key={id} style={{ gap: 4, marginBottom: space.sm }}>
                 <Row style={{ justifyContent: 'space-between' }}>
+                  {meds.get(id) ? <MedDot med={meds.get(id)!} /> : null}
                   <Text style={{ fontWeight: '600', color: colors.text, flex: 1 }} numberOfLines={1}>{shortName(meds.get(id)?.name ?? '')}</Text>
                   <Text style={{ fontWeight: '700', color: colors.text }}>{a.percent ?? '–'}%</Text>
                 </Row>
-                <ProgressBar value={a.percent} color={(a.percent ?? 0) >= 80 ? colors.taken : (a.percent ?? 0) >= 60 ? '#C9A13B' : colors.missed} />
+                <ProgressBar value={a.percent} color={(a.percent ?? 0) >= 80 ? colors.taken : (a.percent ?? 0) >= 60 ? colors.accent : colors.missed} />
               </View>
             ))}
           </Card>
@@ -73,6 +74,7 @@ export default function History() {
                 {header ? <Text style={{ fontWeight: '700', color: colors.textMuted, marginTop: space.sm }}>{header}</Text> : null}
                 <Card onPress={() => correct(i)} accessibilityLabel={`${shortName(i.med.name)} ${formatTime12(i.dose.time)}, ${i.status}. Tap to change.`} style={{ paddingVertical: space.md }}>
                   <Row style={{ justifyContent: 'space-between' }}>
+                    <MedDot med={i.med} />
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontWeight: '600', color: colors.text }} numberOfLines={1}>{shortName(i.med.name)}</Text>
                       <Text style={{ color: colors.textMuted, fontSize: 13 }}>

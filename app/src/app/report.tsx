@@ -1,12 +1,12 @@
 // Clinician summary: medication list + adherence + how-I-feel notes, shared
 // only when the user chooses (OS share sheet). Supports medication reconciliation.
 import React, { useState } from 'react';
-import { Share, Text } from 'react-native';
+import { Share } from 'react-native';
 import { useApp, useData } from '@/state/AppState';
 import * as repo from '@/data/repo';
 import { loadAdherence } from '@/services/doses';
 import { buildClinicianReport } from '@/core/report';
-import { Button, Card, Notice, Screen, Segmented, Loading } from '@/components/ui';
+import { Button, Card, Notice, Screen, Segmented, Loading, Text } from '@/components/ui';
 import { colors } from '@/theme';
 
 export default function Report() {

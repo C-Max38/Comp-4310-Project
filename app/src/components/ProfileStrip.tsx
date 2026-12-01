@@ -1,7 +1,8 @@
 // Role-based home (P3 §3 "User Roles"): caregivers and care professionals see
 // every person they manage with today's due/missed counts, and can switch.
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from './ui';
 import { useApp, useData } from '../state/AppState';
 import { loadDoses } from '../services/doses';
 import { dateKey } from '../core/time';

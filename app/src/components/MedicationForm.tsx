@@ -2,14 +2,14 @@
 // name + RxCUI; manual entry is the offline fallback so FR1 never depends on
 // the network.
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useApp } from '../state/AppState';
 import { searchMedications } from '../services/druginfo';
 import type { RxCandidate } from '../core/drugdata';
 import { dateKey, dayName, isValidTime, formatTime12 } from '../core/time';
 import type { Medication, Schedule } from '../core/types';
 import { validateMedication } from '../data/repo';
-import { Button, Card, Chip, Field, H2, Notice, P, Row, Loading } from './ui';
+import { Button, Card, Chip, Field, H2, Notice, P, Row, Loading, Text } from './ui';
 import { colors, space } from '../theme';
 
 export interface MedicationFormValue {

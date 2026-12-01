@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, Switch, Text, View } from 'react-native';
+import { Platform, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { useApp } from '@/state/AppState';
 import * as repo from '@/data/repo';
@@ -8,7 +8,9 @@ import { prefetchLabel } from '@/services/druginfo';
 import { getEncryptionState } from '@/data/device-db';
 import { notificationsSupported, pendingCount, rescheduleAll, sendTestReminder, setupNotifications } from '@/services/notifications';
 import { confirm } from '@/components/dialogs';
-import { Button, Card, Field, H1, H2, Notice, P, Row, Screen, Segmented } from '@/components/ui';
+import { authenticate, canLock, lockSupported } from '@/components/LockGate';
+import { ShieldCheckIcon } from '@/components/icons';
+import { Button, Card, Field, H1, H2, Notice, P, Row, Screen, Segmented, Text } from '@/components/ui';
 import { colors, space } from '@/theme';
 import type { Role } from '@/core/types';
 
@@ -38,11 +40,20 @@ export default function SettingsScreen() {
   const loadDemo = () =>
     confirm('Load demo data?', 'Adds a synthetic person "Alex (demo)" with 4 medications, 30 days of history and journal notes. No real patient data.', 'Load', async () => { await seedDemo(db); await reload(); changed(); router.navigate('/'); for (const m of DEMO_MEDS) void prefetchLabel(db, m.rxcui, m.name); });
 
+  const toggleLock = async (on: boolean) => {
+    if (on && !(await canLock())) {
+      confirm('Set a screen lock first', 'App lock uses your phone’s passcode, fingerprint or face. Turn one on in your phone’s settings, then try again.', 'OK', () => {});
+      return;
+    }
+    // Confirm it's really the owner before changing the lock either way.
+    if (await authenticate(on ? 'Turn on app lock' : 'Turn off app lock')) await updateSettings({ appLock: on });
+  };
+
   const erase = () =>
     confirm('Delete all my data?', 'Permanently removes every profile, medication, dose record and journal note from this device. This cannot be undone.', 'Delete everything', async () => { await repo.eraseAll(db); await reload(); changed(); }, true);
 
   return (
-    <Screen>
+    <Screen tab>
       <H1>Settings</H1>
 
       <Card>
@@ -81,7 +92,7 @@ export default function SettingsScreen() {
         <Segmented<number> label="Grace period" value={settings.graceMinutes} onChange={(g) => updateSettings({ graceMinutes: g })} options={[30, 60, 120, 240].map((g) => ({ value: g, label: g < 60 ? `${g} min` : `${g / 60} h` }))} />
         <Row style={{ justifyContent: 'space-between', marginTop: space.sm }}>
           <Text style={{ fontSize: 16, color: colors.text, flex: 1 }}>Ask “How do you feel?” after each dose</Text>
-          <Switch value={settings.promptForNoteAfterDose} onValueChange={(v) => updateSettings({ promptForNoteAfterDose: v })} accessibilityLabel="Ask how you feel after each dose" />
+          <Switch value={settings.promptForNoteAfterDose} onValueChange={(v) => updateSettings({ promptForNoteAfterDose: v })} accessibilityLabel="Ask how you feel after each dose" trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.card} />
         </Row>
         {notificationsSupported ? (
           <>
@@ -97,14 +108,29 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
-        <H2>Privacy & security</H2>
+        <Row>
+          <ShieldCheckIcon size={22} color={colors.primary} weight="duotone" />
+          <H2 style={{ marginBottom: 0 }}>Privacy & security</H2>
+        </Row>
+        <Toggle
+          label="Hide medication names in reminders"
+          hint="Reminders say “Medication reminder” so the lock screen doesn’t show what you take or who it’s for."
+          value={settings.privateNotifications}
+          onChange={async (v) => { await updateSettings({ privateNotifications: v }); changed(); }}
+        />
+        {lockSupported ? (
+          <>
+            <Toggle label="App lock" hint="Ask for your face, fingerprint or device passcode when PillPal opens, and again after a minute away." value={settings.appLock} onChange={toggleLock} />
+            <Toggle label="Block screenshots" hint="Stops screenshots and screen recording, and hides PillPal’s preview in the app switcher." value={settings.secureScreen} onChange={(v) => updateSettings({ secureScreen: v })} />
+          </>
+        ) : null}
         <P small>
           Database encryption:{' '}
           <Text style={{ fontWeight: '700', color: enc === 'sqlcipher' ? colors.taken : colors.warning }}>
             {enc === 'sqlcipher' ? 'On (SQLCipher, key in device keystore)' : enc === 'web' ? 'Not available in the web preview' : 'Off in this build (Expo Go has no SQLCipher – use a development build)'}
           </Text>
         </P>
-        <P muted small>Your medications, dose history and notes stay on this device. Only drug names and public drug IDs are sent to RxNorm and openFDA.</P>
+        <P muted small>Your medications, dose history and notes stay on this device. There is no PillPal account or server, so there is no online copy that can be breached. Only drug names and public drug IDs are sent to RxNorm and openFDA.</P>
         <Button small kind="secondary" title="Share summary with my clinician" onPress={() => router.push('/report')} />
       </Card>
 
@@ -118,5 +144,17 @@ export default function SettingsScreen() {
         PillPal prototype · COMP 4310 · {Platform.OS}{'\n'}Drug data: RxNorm (NLM) and openFDA. PillPal is an organizational and informational tool and does not replace advice from a doctor or pharmacist.
       </P>
     </Screen>
+  );
+}
+
+function Toggle({ label, hint, value, onChange }: { label: string; hint: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <View style={{ gap: 2, paddingVertical: 4 }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 16, fontWeight: '700', flex: 1 }}>{label}</Text>
+        <Switch value={value} onValueChange={onChange} accessibilityLabel={label} trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.card} />
+      </Row>
+      <P muted small>{hint}</P>
+    </View>
   );
 }

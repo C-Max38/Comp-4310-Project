@@ -10,7 +10,7 @@ export interface Db {
   getFirstAsync<T>(source: string, params: any[]): Promise<T | null>;
 }
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const MIGRATIONS: Record<number, string> = {
   1: `
@@ -88,10 +88,14 @@ export const MIGRATIONS: Record<number, string> = {
       value TEXT NOT NULL
     );
   `,
+  // v2: a colour per medication (matches the Today/Meds/History capsule). Older rows fall back to a hash of the id.
+  2: `ALTER TABLE medications ADD COLUMN color TEXT;`,
 };
 
 export async function migrate(db: Db): Promise<void> {
   await db.execAsync('PRAGMA foreign_keys = ON;');
+  // Overwrite deleted content with zeros instead of leaving it in free pages.
+  await db.execAsync('PRAGMA secure_delete = ON;');
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version', []);
   let version = row?.user_version ?? 0;
   while (version < SCHEMA_VERSION) {

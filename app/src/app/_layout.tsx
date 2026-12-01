@@ -4,11 +4,15 @@ import { StatusBar } from 'expo-status-bar';
 import { SQLiteProvider } from 'expo-sqlite';
 import * as Notifications from 'expo-notifications';
 import * as Crypto from 'expo-crypto';
+import { useFonts } from 'expo-font';
+import { AtkinsonHyperlegibleNext_400Regular, AtkinsonHyperlegibleNext_600SemiBold, AtkinsonHyperlegibleNext_700Bold } from '@expo-google-fonts/atkinson-hyperlegible-next';
+import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
+import { LockGate } from '@/components/LockGate';
 import { DB_NAME, initDatabase } from '@/data/device-db';
 import { setIdGenerator } from '@/data/ids';
 import { AppStateProvider, useApp } from '@/state/AppState';
 import { Loading } from '@/components/ui';
-import { colors } from '@/theme';
+import { colors, family } from '@/theme';
 import { configureNotificationHandler, handleNotificationResponse, notificationsSupported, setupNotifications } from '@/services/notifications';
 
 setIdGenerator(() => Crypto.randomUUID());
@@ -40,6 +44,9 @@ function NotificationBridge() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({ AtkinsonHyperlegibleNext_400Regular, AtkinsonHyperlegibleNext_600SemiBold, AtkinsonHyperlegibleNext_700Bold, Fraunces_600SemiBold });
+  // Fonts are bundled with the app, so this is near-instant; on error fall back to system fonts.
+  if (!fontsLoaded && !fontError) return <Loading />;
   return (
     <SQLiteProvider databaseName={DB_NAME} onInit={initDatabase}>
       <AppStateProvider fallback={<Loading />}>
@@ -47,9 +54,10 @@ export default function RootLayout() {
         <StatusBar style="dark" />
         <Stack
           screenOptions={{
-            headerStyle: { backgroundColor: colors.card },
+            headerStyle: { backgroundColor: colors.bg },
             headerTintColor: colors.primary,
-            headerTitleStyle: { color: colors.text, fontWeight: '700' },
+            headerShadowVisible: false,
+            headerTitleStyle: { color: colors.text, fontFamily: family.bodyBold },
             contentStyle: { backgroundColor: colors.bg },
           }}
         >
@@ -61,6 +69,7 @@ export default function RootLayout() {
           <Stack.Screen name="note" options={{ title: 'How are you feeling?', presentation: 'modal' }} />
           <Stack.Screen name="report" options={{ title: 'Share with clinician' }} />
         </Stack>
+        <LockGate />
       </AppStateProvider>
     </SQLiteProvider>
   );

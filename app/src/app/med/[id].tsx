@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useData } from '@/state/AppState';
 import * as repo from '@/data/repo';
@@ -7,10 +7,11 @@ import { getLabel } from '@/services/druginfo';
 import { loadAdherence, logExtraDose } from '@/services/doses';
 import { shortName } from '@/services/notifications';
 import { refillStatus } from '@/core/refill';
-import { summarizeJournal, MOOD_EMOJI } from '@/core/effects';
+import { summarizeJournal } from '@/core/effects';
+import { MoodIcon } from '@/components/icons';
 import { dayName, formatTime12 } from '@/core/time';
 import { confirm } from '@/components/dialogs';
-import { Button, Card, H1, H2, Notice, P, ProgressBar, Row, Screen, Loading } from '@/components/ui';
+import { Button, Card, H1, H2, Notice, P, ProgressBar, Row, Screen, Loading, Text } from '@/components/ui';
 import { NoteCard } from '@/components/NoteCard';
 import { colors, space } from '@/theme';
 
@@ -48,7 +49,7 @@ export default function MedicationDetail() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: shortName(med.name) }} />
+      <Stack.Screen options={{ title: '' }} />
       <View>
         <H1>{shortName(med.name)}</H1>
         <P muted>{[med.dosage, med.form].filter(Boolean).join(' ')}{med.rxcui ? ` · RxCUI ${med.rxcui}` : ' · entered manually'}{activeProfile.relation !== 'Self' ? ` · for ${activeProfile.name}` : ''}</P>
@@ -88,7 +89,12 @@ export default function MedicationDetail() {
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
           <H2>How it makes me feel</H2>
-          {js.averageMood !== null ? <Text style={{ fontSize: 22 }} accessibilityLabel={`Average mood ${js.averageMood} of 5`}>{MOOD_EMOJI[Math.round(js.averageMood)]} {js.averageMood}</Text> : null}
+          {js.averageMood !== null ? (
+            <Row style={{ gap: 4 }} accessibilityLabel={`Average mood ${js.averageMood} of 5`}>
+              <MoodIcon mood={js.averageMood} size={24} color={colors.primary} weight="duotone" />
+              <Text style={{ fontSize: 18, fontWeight: '700' }}>{js.averageMood}</Text>
+            </Row>
+          ) : null}
         </Row>
         {js.count === 0 ? (
           <P muted>No notes yet. After a dose, record how you feel – PillPal checks your notes against this medication’s official label.</P>

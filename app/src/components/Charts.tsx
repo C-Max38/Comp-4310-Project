@@ -1,6 +1,7 @@
 // Dependency-free charts built from Views (accessible summaries via labels).
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './ui';
 import type { DailyAdherence } from '../core/adherence';
 import type { EffectNote } from '../core/types';
 import { MOOD_LABELS } from '../core/effects';
@@ -19,7 +20,7 @@ export function AdherenceBars({ daily, height = 120 }: { daily: DailyAdherence[]
           return (
             <View key={d.date} style={{ flex: 1, justifyContent: 'flex-end' }}>
               {seg(d.missed, colors.missed)}
-              {seg(d.skipped, '#C9A13B')}
+              {seg(d.skipped, colors.accent)}
               {seg(d.taken, colors.taken)}
               {d.resolved === 0 ? <View style={{ height: 2, backgroundColor: colors.border }} /> : null}
             </View>
@@ -37,7 +38,7 @@ export function AdherenceBars({ daily, height = 120 }: { daily: DailyAdherence[]
       ) : null}
       <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.sm }}>
         <Legend color={colors.taken} label="Taken" />
-        <Legend color="#C9A13B" label="Skipped" />
+        <Legend color={colors.accent} label="Skipped" />
         <Legend color={colors.missed} label="Missed" />
       </View>
     </View>

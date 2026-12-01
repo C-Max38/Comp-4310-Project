@@ -1,10 +1,11 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import type { EffectNote, LabelSection } from '../core/types';
-import { MOOD_EMOJI, MOOD_LABELS, SEVERITY_LABELS, matchEffectsToLabel, tagLabel } from '../core/effects';
+import { MoodIcon } from './icons';
+import { MOOD_LABELS, SEVERITY_LABELS, matchEffectsToLabel, tagLabel } from '../core/effects';
 import { relativeMinutes } from '../core/time';
-import { Card, Row } from './ui';
+import { Card, Row, Text } from './ui';
 import { colors, radius, space } from '../theme';
 
 export function NoteCard({ note, medName, labelSections }: { note: EffectNote; medName?: string; labelSections?: LabelSection[] | null }) {
@@ -14,7 +15,7 @@ export function NoteCard({ note, medName, labelSections }: { note: EffectNote; m
     <Card onPress={() => router.push({ pathname: '/note', params: { medId: note.medicationId, noteId: note.id } })} accessibilityLabel={`Journal entry: ${MOOD_LABELS[note.mood]}. ${note.effects.map(tagLabel).join(', ')}. ${note.text}`}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Row>
-          <Text style={{ fontSize: 26 }} accessible={false}>{MOOD_EMOJI[note.mood]}</Text>
+          <MoodIcon mood={note.mood} size={30} color={note.mood <= 2 ? colors.missed : note.mood >= 4 ? colors.taken : colors.textMuted} weight="duotone" />
           <View>
             <Text style={{ fontWeight: '700', color: colors.text, fontSize: 16 }}>{MOOD_LABELS[note.mood]}{medName ? ` · ${medName}` : ''}</Text>
             <Text style={{ color: colors.textMuted, fontSize: 13 }}>
