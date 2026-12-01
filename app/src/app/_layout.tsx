@@ -8,6 +8,8 @@ import { useFonts } from 'expo-font';
 import { AtkinsonHyperlegibleNext_400Regular, AtkinsonHyperlegibleNext_600SemiBold, AtkinsonHyperlegibleNext_700Bold } from '@expo-google-fonts/atkinson-hyperlegible-next';
 import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
 import { LockGate } from '@/components/LockGate';
+import { ActionSheetProvider } from '@expo/react-native-action-sheet';
+import { ActionSheetBridge } from '@/components/ActionSheetBridge';
 import { DB_NAME, initDatabase } from '@/data/device-db';
 import { setIdGenerator } from '@/data/ids';
 import { AppStateProvider, useApp } from '@/state/AppState';
@@ -48,29 +50,32 @@ export default function RootLayout() {
   // Fonts are bundled with the app, so this is near-instant; on error fall back to system fonts.
   if (!fontsLoaded && !fontError) return <Loading />;
   return (
-    <SQLiteProvider databaseName={DB_NAME} onInit={initDatabase}>
-      <AppStateProvider fallback={<Loading />}>
-        <NotificationBridge />
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: colors.bg },
-            headerTintColor: colors.primary,
-            headerShadowVisible: false,
-            headerTitleStyle: { color: colors.text, fontFamily: family.bodyBold },
-            contentStyle: { backgroundColor: colors.bg },
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
-          <Stack.Screen name="med/add" options={{ title: 'Add medication' }} />
-          <Stack.Screen name="med/[id]" options={{ title: 'Medication' }} />
-          <Stack.Screen name="med/edit" options={{ title: 'Edit medication' }} />
-          <Stack.Screen name="label" options={{ title: 'Medication information' }} />
-          <Stack.Screen name="note" options={{ title: 'How are you feeling?', presentation: 'modal' }} />
-          <Stack.Screen name="report" options={{ title: 'Share with clinician' }} />
-        </Stack>
-        <LockGate />
-      </AppStateProvider>
-    </SQLiteProvider>
+    <ActionSheetProvider>
+      <SQLiteProvider databaseName={DB_NAME} onInit={initDatabase}>
+        <AppStateProvider fallback={<Loading />}>
+          <NotificationBridge />
+          <ActionSheetBridge />
+          <StatusBar style="dark" />
+          <Stack
+            screenOptions={{
+              headerStyle: { backgroundColor: colors.bg },
+              headerTintColor: colors.primary,
+              headerShadowVisible: false,
+              headerTitleStyle: { color: colors.text, fontFamily: family.bodyBold },
+              contentStyle: { backgroundColor: colors.bg },
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
+            <Stack.Screen name="med/add" options={{ title: 'Add medication' }} />
+            <Stack.Screen name="med/[id]" options={{ title: 'Medication' }} />
+            <Stack.Screen name="med/edit" options={{ title: 'Edit medication' }} />
+            <Stack.Screen name="label" options={{ title: 'Medication information' }} />
+            <Stack.Screen name="note" options={{ title: 'How are you feeling?', presentation: 'modal' }} />
+            <Stack.Screen name="report" options={{ title: 'Share with clinician' }} />
+          </Stack>
+          <LockGate />
+        </AppStateProvider>
+      </SQLiteProvider>
+    </ActionSheetProvider>
   );
 }

@@ -18,6 +18,7 @@ import { LockKeyIcon } from 'phosphor-react-native/src/icons/LockKey';
 import { ShieldCheckIcon } from 'phosphor-react-native/src/icons/ShieldCheck';
 import { PencilSimpleIcon } from 'phosphor-react-native/src/icons/PencilSimple';
 import { InfoIcon } from 'phosphor-react-native/src/icons/Info';
+import { XIcon } from 'phosphor-react-native/src/icons/X';
 import { WarningIcon } from 'phosphor-react-native/src/icons/Warning';
 import { SmileyXEyesIcon } from 'phosphor-react-native/src/icons/SmileyXEyes';
 import { SmileySadIcon } from 'phosphor-react-native/src/icons/SmileySad';
@@ -27,7 +28,7 @@ import { SmileyWinkIcon } from 'phosphor-react-native/src/icons/SmileyWink';
 
 export {
   SunHorizonIcon, PillIcon, NotebookIcon, ChartBarIcon, GearSixIcon, CheckIcon, CheckCircleIcon, ArrowBendUpRightIcon,
-  WarningCircleIcon, ClockIcon, BellRingingIcon, PlusIcon, LockKeyIcon, ShieldCheckIcon, PencilSimpleIcon, InfoIcon, WarningIcon,
+  WarningCircleIcon, ClockIcon, BellRingingIcon, PlusIcon, LockKeyIcon, ShieldCheckIcon, PencilSimpleIcon, InfoIcon, WarningIcon, XIcon,
 };
 
 const MOODS = [SmileyMehIcon, SmileyXEyesIcon, SmileySadIcon, SmileyMehIcon, SmileyIcon, SmileyWinkIcon];

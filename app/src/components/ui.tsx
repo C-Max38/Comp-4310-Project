@@ -96,7 +96,7 @@ export function Button({ title, onPress, kind = 'primary', disabled, loading, sm
   );
 }
 
-export function Chip({ label, selected, onPress, color = colors.primary, soft = colors.primarySoft, accessibilityLabel }: { label: string; selected?: boolean; onPress?: () => void; color?: string; soft?: string; accessibilityLabel?: string }) {
+export function Chip({ label, selected, onPress, color = colors.primary, soft = colors.primarySoft, accessibilityLabel, icon: Icon }: { label: string; selected?: boolean; onPress?: () => void; color?: string; soft?: string; accessibilityLabel?: string; icon?: IconC }) {
   return (
     <Pressable
       onPress={onPress}
@@ -107,7 +107,7 @@ export function Chip({ label, selected, onPress, color = colors.primary, soft = 
       accessibilityLabel={accessibilityLabel ?? label}
       style={[styles.chip, { borderColor: selected ? color : colors.border, backgroundColor: selected ? soft : colors.card }]}
     >
-      {selected ? <CheckIcon size={14} color={color} weight="bold" /> : null}
+      {Icon ? <Icon size={14} color={selected ? color : colors.text} weight="bold" /> : selected ? <CheckIcon size={14} color={color} weight="bold" /> : null}
       <Text style={[styles.chipText, { color: selected ? color : colors.text }]}>{label}</Text>
     </Pressable>
   );

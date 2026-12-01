@@ -51,7 +51,8 @@
         {
           "faceIDPermission": "PillPal uses Face ID to keep your medication records private."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ]
   }
 }

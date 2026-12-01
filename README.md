@@ -49,6 +49,9 @@ The UI uses free, open-source pieces rather than a stock component kit:
 - [Phosphor Icons](https://phosphoricons.com) (MIT) via `phosphor-react-native`
 - [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) (OFL) for body text. It was designed by the Braille Institute for low-vision readers.
 - [Fraunces](https://fonts.google.com/specimen/Fraunces) (OFL) for headings and numbers
+- [`@react-native-community/datetimepicker`](https://github.com/react-native-datetimepicker/datetimepicker) (MIT) for reminder times: the Material clock on Android, the compact picker on iOS, and the browser's time input on web
+- [`@expo/react-native-action-sheet`](https://github.com/expo/react-native-action-sheet) (MIT) for choices such as correcting a dose record: the native action sheet on iOS and a bottom sheet on Android and web
+- Design rules from [Impeccable](https://impeccable.style) (Apache-2.0) for app screens on iOS and Android: platform controls, grouped sections, 44 pt touch targets, no decorative labels or rings
 - A warm "paper" palette checked for WCAG 2.1 AA contrast (`scripts/contrast-check.mjs`), plus a colour capsule for each medication
 
 ---

@@ -6,11 +6,13 @@ import { Pressable, View } from 'react-native';
 import { useApp } from '../state/AppState';
 import { searchMedications } from '../services/druginfo';
 import type { RxCandidate } from '../core/drugdata';
-import { dateKey, dayName, isValidTime, formatTime12 } from '../core/time';
+import { dateKey, dayName, formatTime12 } from '../core/time';
 import type { Medication, Schedule } from '../core/types';
 import { validateMedication } from '../data/repo';
 import { Button, Card, Chip, Field, H2, Notice, P, Row, Loading, Text } from './ui';
 import { colors, space } from '../theme';
+import { TimeField } from './TimeField';
+import { PlusIcon, XIcon } from './icons';
 
 export interface MedicationFormValue {
   name: string;
@@ -60,7 +62,6 @@ export function MedicationForm({ initial, submitLabel, onSubmit, searchFirst }: 
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [newTime, setNewTime] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -93,17 +94,6 @@ export function MedicationForm({ initial, submitLabel, onSubmit, searchFirst }: 
     setMode('form');
   };
 
-  const addTime = () => {
-    const t = newTime.trim().replace(/^(\d):/, '0$1:');
-    if (!isValidTime(t)) {
-      setErrors(['Enter the time as HH:MM in 24-hour format, e.g. 08:00 or 20:30.']);
-      return;
-    }
-    if (v.times.includes(t)) return;
-    set('times', [...v.times, t].sort());
-    setNewTime('');
-    setErrors([]);
-  };
 
   const submit = async () => {
     const supply = v.supplyRemaining.trim() === '' ? null : Number(v.supplyRemaining);
@@ -170,17 +160,14 @@ export function MedicationForm({ initial, submitLabel, onSubmit, searchFirst }: 
         <P muted small>You will get a reminder at each time, even when the app is closed or offline.</P>
         <Row wrap>
           {v.times.map((t) => (
-            <Chip key={t} label={`${formatTime12(t)}  ✕`} selected onPress={() => set('times', v.times.filter((x) => x !== t))} accessibilityLabel={`Remove reminder at ${formatTime12(t)}`} />
+            <Chip key={t} label={formatTime12(t)} icon={XIcon} selected onPress={() => set('times', v.times.filter((x) => x !== t))} accessibilityLabel={`Remove reminder at ${formatTime12(t)}`} />
           ))}
           {v.times.length === 0 ? <P muted small>No times – this medication will be “as needed” with no reminders.</P> : null}
         </Row>
-        <Row>
-          <View style={{ flex: 1 }}><Field label="Add a time (24-hour)" value={newTime} onChangeText={setNewTime} placeholder="20:00" keyboardType="numbers-and-punctuation" maxLength={5} onSubmitEditing={addTime} /></View>
-          <Button title="Add" kind="secondary" onPress={addTime} style={{ marginTop: 10 }} accessibilityLabel="Add reminder time" />
-        </Row>
+        <TimeField onAdd={(t) => { if (!v.times.includes(t)) set('times', [...v.times, t].sort()); }} />
         <Row wrap>
           {['08:00', '12:00', '18:00', '21:00'].filter((t) => !v.times.includes(t)).map((t) => (
-            <Chip key={t} label={`+ ${formatTime12(t)}`} onPress={() => set('times', [...v.times, t].sort())} />
+            <Chip key={t} label={formatTime12(t)} icon={PlusIcon} onPress={() => set('times', [...v.times, t].sort())} />
           ))}
         </Row>
         <P small style={{ fontWeight: '700', marginTop: space.sm }}>Days</P>
