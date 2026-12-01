@@ -14,10 +14,18 @@ PillPal is a cross-platform mobile app (React Native / Expo) that helps patients
 
 > PillPal is an organizational and informational tool. It does not diagnose, recommend treatment, or replace a doctor or pharmacist. All demo data is synthetic.
 
-![Today](docs/screenshots/01-today.jpg)
-![How do you feel](docs/screenshots/04-how-do-you-feel.jpg)
-![Label check](docs/screenshots/05-label-check.jpg)
-![Journal](docs/screenshots/06-journal.jpg)
+<p>
+  <img src="docs/screenshots/01-today.jpg" width="200" alt="Today: timeline of doses with a progress ring" />
+  <img src="docs/screenshots/04-how-do-you-feel.jpg" width="200" alt="How are you feeling? journal entry" />
+  <img src="docs/screenshots/05-label-check.jpg" width="200" alt="Reported effects checked against the FDA label" />
+  <img src="docs/screenshots/06-journal.jpg" width="200" alt="Effects journal with mood over time" />
+</p>
+<p>
+  <img src="docs/screenshots/02-rxnorm-search.jpg" width="200" alt="RxNorm search handles the misspelling lipitr" />
+  <img src="docs/screenshots/08-drug-information.jpg" width="200" alt="Official FDA label information, boxed warning first" />
+  <img src="docs/screenshots/09-history.jpg" width="200" alt="History and adherence over 30 days" />
+  <img src="docs/screenshots/10-clinician-report.jpg" width="200" alt="Clinician summary shared only when the user chooses" />
+</p>
 
 ---
 
