@@ -179,6 +179,43 @@ No API keys, credentials, or real patient information are stored in this reposit
 
 ---
 
+## Security design and why we chose it
+
+At the prototype presentation, people asked whether it is safe to keep health data only on the phone with no accounts. This section explains the choices we made and why they make sense for a medication app. The full threat-by-threat write-up is in [`docs/SECURITY.md`](docs/SECURITY.md).
+
+### Why no accounts and no server
+
+- **No central database to breach.** A server holding many people's medication lists is a valuable target. Medication names can reveal diagnoses such as depression, HIV or epilepsy. With PillPal, an attacker would have to get hold of each phone one at a time.
+- **No passwords to leak.** Without accounts, there is nothing to phish, reuse or stuff from another site's breach.
+- **Data minimization.** Canadian privacy law (PIPEDA, and PHIPA in Ontario) says to collect only what you need. PillPal does not need anyone's name, email or medication list on a server to remind them to take a pill, so it never collects them.
+- **Works offline.** Reminders and dose records don't depend on a network connection or on a server staying up.
+
+Keeping data on the device moves the risk from "one server breach exposes everyone" to "one lost phone exposes one person". The measures below address that smaller risk.
+
+### Security measures PillPal has
+
+| Measure | What it does | Why it makes sense |
+|---|---|---|
+| **Encrypted database (SQLCipher)** | The SQLite database is encrypted with AES-256. The random 256-bit key is stored in the iOS Keychain / Android Keystore as *when unlocked, this device only* (`data/device-db.ts`). | A lost or stolen phone does not expose the data file. Because the key never leaves the device, a copied database or backup can't be decrypted somewhere else. |
+| **Optional app lock** | Face ID, fingerprint or the device passcode is required when PillPal opens and after 60 seconds in the background (`components/LockGate.tsx`). | It protects data on a phone that is unlocked but shared, or handed to someone else. This matters most for caregivers who hold other people's information. |
+| **Private reminders (on by default)** | Lock-screen reminders say "Medication reminder: your 8:00 AM dose is due" without naming the drug. On Android, the notification channel is also marked private (`services/notifications.ts`). | Anyone near the phone can see the lock screen, and a drug name alone can reveal a condition. Users can turn names back on if they want. |
+| **Optional screenshot blocking** | Blocks screenshots and screen recording, and hides the app-switcher preview (`expo-screen-capture`). | It stops health details from leaking through shoulder-surfing, screen sharing or stray screenshots. |
+| **No cloud backup of the database** | Android auto-backup is turned off (`allowBackup: false` in `app.json`). | Cloud backups would copy health data off the device without the user choosing to share it. |
+| **Delete my data really deletes** | Clears every table, including the drug-search and label caches, then runs `VACUUM` with `PRAGMA secure_delete = ON` (`data/repo.ts`, `data/schema.ts`). | The search cache holds every drug name the user has typed. Without secure delete and VACUUM, "deleted" rows can still be recovered from the file. |
+| **Minimal network traffic** | Only a typed drug name or a public RxCUI is sent to RxNorm and openFDA, over HTTPS. Results are cached on the device. | No schedule, dose history, journal note or personal detail ever leaves the phone. Caching also means repeat lookups stay offline. |
+| **User-controlled sharing** | The clinician summary leaves the app only through the OS share sheet when the user taps Share. | Sharing is always the user's decision, and nothing is uploaded in the background. |
+| **No secrets in the repo** | The public NLM and FDA APIs need no keys, and the repo has no credentials or real patient data. The demo uses synthetic data only. | A leaked repository can't expose anything sensitive. |
+
+### Known limitations
+
+- **Expo Go and the web preview are not encrypted.** Expo Go doesn't include SQLCipher, and the browser stores data in plain form. The app says this under **Settings → Privacy & security**. Development and production builds have encryption turned on.
+- **A lost or broken phone means lost history.** This is the trade-off of having no accounts. The next step is an encrypted backup file that the user controls (see `docs/SECURITY.md`, recommendation 1).
+- **A rooted or jailbroken phone** weakens on-device protection, including the keystore. This is true of every mobile app.
+
+If caregiver sync is added later, records should be end-to-end encrypted on the phone before upload, so the server only ever stores data it cannot read.
+
+---
+
 ## P3 requirement status (summary)
 
 | Req | Status |
